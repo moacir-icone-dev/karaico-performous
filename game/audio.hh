@@ -33,6 +33,7 @@ class AudioClock {
 	Seconds m_basePos = 0.0s; ///< A reference position in song
 	double m_skew = 0.0; ///< The skew ratio applied to system time (since baseTime)
 	std::atomic<Seconds> m_max{ 0.0s }; ///< Maximum output value for the clock (end of the current audio block)
+	std::atomic<double> m_rate{ 1.0 }; ///< Karaicó: song seconds per wall-clock second (playback speed)
 	/// Get the current position (current time via parameter, no locking)
 	Seconds pos_internal(Time now) const;
   public:
@@ -44,6 +45,8 @@ class AudioClock {
 	void timeSync(Seconds audioPos, Seconds length);
 	/// Get the current position in seconds
 	Seconds pos() const;
+	/// Karaicó: set playback speed (song seconds per real second)
+	void setRate(double r) { m_rate = r; }
 };
 
 class Analyzer;
@@ -145,6 +148,8 @@ class Audio {
 	static std::unique_ptr<aubio_tempo_t, void(*)(aubio_tempo_t*)> aubioTempo;
 };
 
+namespace RubberBand { class RubberBandStretcher; }
+
 class Music {
 	struct Track {
 		AudioBuffer audioBuffer;
@@ -168,8 +173,20 @@ class Music {
 	double fadeRate = 0.0;
 	using Buffer = std::vector<float>;
 	Music(Game&, Audio::Files const& files, unsigned int sr, bool preview);
+	~Music();
 	/// Sums the stream to output sample range, returns true if the stream still has audio left afterwards.
 	bool operator()(float* begin, float* end);
+  private:
+	// Karaicó: time-stretch / pitch-shift in real time (Rubber Band Library, GPL)
+	std::unique_ptr<RubberBand::RubberBandStretcher> m_stretch;
+	std::int64_t m_inPos = 0;      ///< next song sample (interleaved) fed to the stretcher
+	double m_outPos = 0.0;         ///< song position (interleaved samples) of the next output sample
+	std::int64_t m_expectPos = -1; ///< m_pos value we left; anything else means a seek happened
+	std::size_t m_drop = 0;        ///< output frames still to discard (stretcher start delay)
+	bool m_fimEntrada = false;     ///< the stretcher already got its final input block
+	void karaicoReset();
+	bool karaicoMix(Buffer& mixbuf);
+  public:
 	void seek(double time) { m_pos = static_cast<std::int64_t>(time * srate * 2.0); }
 	/// Get the current position in seconds
 	double pos() const { return m_clock.pos().count(); }

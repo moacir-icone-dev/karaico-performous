@@ -141,6 +141,10 @@ foreach(lib SDL2 PangoCairo LibRSVG LibXML++ AVFormat SWResample SWScale ZLIB JP
 	add_definitions(${${lib}_DEFINITIONS})
 endforeach(lib)
 
+# Karaicó: Rubber Band Library (time-stretch e pitch-shift em tempo real)
+pkg_check_modules(RUBBERBAND REQUIRED IMPORTED_TARGET rubberband)
+target_link_libraries(performous PRIVATE PkgConfig::RUBBERBAND)
+
 find_package(fmt 8.1 REQUIRED CONFIG)
 # CppRESTSDK and their godforsaken U macro.
 if(fmt_VERSION VERSION_GREATER_EQUAL 9.0.0)

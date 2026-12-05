@@ -1,4 +1,5 @@
-﻿#include "player.hh"
+﻿#include "karaico.hh"
+#include "player.hh"
 
 #include "analyzer.hh"
 #include "engine.hh" // just for Engine::TIMESTEP
@@ -28,7 +29,8 @@ void Player::update() {
 	Tone const* t = m_analyzer.findTone();
 	if (t) {
 		m_activitytimer = 1000;
-		m_pitch[m_pos++] = std::make_pair(t->freq, t->stabledb);
+		// Karaicó: música transposta N semitons -> traz a voz de volta ao tom das notas do .txt
+		m_pitch[m_pos++] = std::make_pair(t->freq / karaico::fatorTom(), t->stabledb);
 	} else {
 		if (m_activitytimer > 0) --m_activitytimer;
 		m_pitch[m_pos++] = std::make_pair(getNaN(), -getInf());
@@ -40,7 +42,7 @@ void Player::update() {
 		// If tone was detected, calculate score
 		m_scoreIt->power *= static_cast<float>(std::pow(0.05, m_scoreIt->clampDuration(beginTime, endTime)));  // Fade glow
 		if (t) {
-			double note = MusicalScale(m_vocal.scale).setFreq(t->freq).getNote();
+			double note = MusicalScale(m_vocal.scale).setFreq(t->freq / karaico::fatorTom()).getNote();  // Karaicó: tom
 			// Add score
 			double score_addition = m_vocal.m_scoreFactor * m_scoreIt->score(note, beginTime, endTime);
 			m_score += score_addition;

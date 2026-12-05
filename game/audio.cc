@@ -11,6 +11,8 @@
 #include "util.hh"
 
 #include "aubio/aubio.h"
+#include "karaico.hh"
+#include <rubberband/RubberBandStretcher.h>
 
 #include <cmath>
 #include <future>
@@ -119,7 +121,7 @@ void AudioClock::timeSync(Seconds audioPos, Seconds length) {
 }
 
 Seconds AudioClock::pos_internal(Time now) const {
-	Seconds t = m_basePos + (1.0 + m_skew) * (now - m_baseTime);
+	Seconds t = m_basePos + m_rate.load() * (1.0 + m_skew) * (now - m_baseTime);
 	return std::min<Seconds>(t, m_max);
 }
 
@@ -155,11 +157,118 @@ std::unique_ptr<aubio_tempo_t, void(*)(aubio_tempo_t*)> Audio::aubioTempo =
 
 std::recursive_mutex Audio::aubio_mutex;
 
+Music::~Music() = default;
+
+void Music::karaicoReset() {
+	using RB = RubberBand::RubberBandStretcher;
+	if (!m_stretch) {
+		m_stretch = std::make_unique<RB>(static_cast<size_t>(srate), 2,
+		  RB::OptionProcessRealTime | RB::OptionEngineFaster | RB::OptionPitchHighConsistency | RB::OptionChannelsTogether,
+		  1.0 / karaico::velocidade().load(), karaico::fatorTom());
+	} else {
+		m_stretch->reset();
+	}
+	m_stretch->setTimeRatio(1.0 / karaico::velocidade().load());
+	m_stretch->setPitchScale(karaico::fatorTom());
+	m_inPos = m_pos;
+	m_outPos = static_cast<double>(m_pos);
+	m_fimEntrada = false;
+	// Pad the start so that output sample 0 corresponds to input sample 0 (see RubberBandStretcher docs)
+	std::size_t pad = m_stretch->getPreferredStartPad();
+	if (pad > 0) {
+		std::vector<float> z(pad, 0.0f);
+		float const* ch[2] = { z.data(), z.data() };
+		m_stretch->process(ch, pad, false);
+	}
+	m_drop = m_stretch->getStartDelay();
+}
+
+bool Music::karaicoMix(Buffer& mixbuf) {
+	const double speed = karaico::velocidade().load();
+	const std::size_t frames = mixbuf.size() / 2;
+	if (!m_stretch || m_pos != m_expectPos) {  // first use or seek
+		if (std::getenv("KARAICO_DEPURAR")) { char l[200]; std::snprintf(l, sizeof l, "DEPURAR reset m_pos=%lld esperado=%lld inPos=%lld", (long long)m_pos, (long long)m_expectPos, (long long)m_inPos); karaico::marca(l); }
+		karaicoReset();
+	}
+	m_stretch->setTimeRatio(1.0 / speed);
+	m_stretch->setPitchScale(karaico::fatorTom());
+	bool alive = true;
+	std::vector<float> L, R, in;
+	const double fimAmostras = duration() * srate * 2.0;
+	// Fim garantido também na saída: passou 2 s do fim da música, para de tocar
+	if (m_outPos > fimAmostras + 2.0 * srate * 2.0) return false;
+	// Feed the stretcher until it has enough output (plus what must be dropped at start)
+	while (static_cast<std::size_t>(std::max(0, m_stretch->available())) < frames + m_drop) {
+		if (m_fimEntrada) { alive = false; break; }  // already flushed: only drain the output
+		std::size_t need = m_stretch->getSamplesRequired();
+		if (need == 0) need = 256;
+		in.assign(need * 2, 0.0f);
+		bool any = false;
+		// Fim garantido: não lê além da duração da música (o AudioBuffer devolveria dados velhos do anel)
+		if (static_cast<double>(m_inPos) >= fimAmostras) {
+			if (!m_fimEntrada) {
+				float const* vazio[2] = { L.data(), R.data() };
+				m_stretch->process(vazio, 0, true);
+				m_fimEntrada = true;
+			}
+			alive = false; break;
+		}
+		for (auto& kv: tracks) {
+			Track& t = *kv.second;
+			if (t.audioBuffer.read(in.data(), static_cast<std::int64_t>(in.size()), m_inPos, static_cast<float>(t.fadeLevel))) any = true;
+		}
+		m_inPos += static_cast<std::int64_t>(in.size());
+		L.resize(need); R.resize(need);
+		for (std::size_t i = 0; i < need; ++i) { L[i] = in[2 * i]; R[i] = in[2 * i + 1]; }
+		float const* ch[2] = { L.data(), R.data() };
+		m_stretch->process(ch, need, !any);
+		if (!any) {
+			m_fimEntrada = true;
+			if (std::getenv("KARAICO_DEPURAR") && alive) { char l[200]; std::snprintf(l, sizeof l, "DEPURAR fim da entrada inPos=%lld (%.2f s)", (long long)m_inPos, double(m_inPos) / srate / 2.0); karaico::marca(l); }
+			alive = false; break;
+		}
+	}
+	// Discard start delay
+	while (m_drop > 0 && m_stretch->available() > 0) {
+		std::size_t n = std::min<std::size_t>(m_drop, static_cast<std::size_t>(m_stretch->available()));
+		L.resize(n); R.resize(n);
+		float* ch[2] = { L.data(), R.data() };
+		m_drop -= m_stretch->retrieve(ch, n);
+	}
+	std::size_t got = std::min<std::size_t>(frames, static_cast<std::size_t>(std::max(0, m_stretch->available())));
+	L.assign(frames, 0.0f); R.assign(frames, 0.0f);
+	if (got > 0) {
+		float* ch[2] = { L.data(), R.data() };
+		got = m_stretch->retrieve(ch, got);
+	}
+	for (std::size_t i = 0; i < frames; ++i) { mixbuf[2 * i] = L[i]; mixbuf[2 * i + 1] = R[i]; }
+	// Clock: song time advances "speed" song seconds per real second
+	const std::int64_t samples = static_cast<std::int64_t>(mixbuf.size());
+	m_clock.setRate(speed);
+	m_clock.timeSync(Seconds(m_outPos / srate / 2.0), Seconds(static_cast<double>(samples) * speed / srate / 2.0));
+	m_outPos += static_cast<double>(samples) * speed;
+	m_pos = 2 * static_cast<std::int64_t>(std::llround(m_outPos / 2.0));
+	m_expectPos = m_pos;
+	if (std::getenv("KARAICO_DEPURAR")) {
+		static int conta = 0;
+		if (++conta % 200 == 0 || !(alive || got > 0)) {
+			char l[240]; std::snprintf(l, sizeof l, "DEPURAR pos=%.2f in=%.2f disp=%d got=%zu alive=%d", m_outPos / srate / 2.0, double(m_inPos) / srate / 2.0, m_stretch->available(), got, int(alive));
+			karaico::marca(l);
+		}
+	}
+	return alive || got > 0;
+}
+
 bool Music::operator()(float* begin, float* end) {
 	std::int64_t samples = end - begin;
-	m_clock.timeSync(durationOf(m_pos), durationOf(samples)); // Keep the clock synced
 	bool eof = true;
 	Buffer mixbuf(static_cast<size_t>(samples));
+	if (!m_preview && karaico::ativo()) {
+		eof = !karaicoMix(mixbuf);
+	} else {
+	m_expectPos = -1;  // stretcher (if any) must restart when re-enabled
+	m_clock.setRate(1.0);
+	m_clock.timeSync(durationOf(m_pos), durationOf(samples)); // Keep the clock synced
 	for (auto& kv: tracks) {
 		Track& t = *kv.second;
 // #if 0 // FIXME: Include this code bit once there is a sane pitch shifting algorithm
@@ -181,6 +290,7 @@ bool Music::operator()(float* begin, float* end) {
 		if (t.audioBuffer.read(mixbuf.data(), static_cast<std::int64_t>(mixbuf.size()), m_pos, static_cast<float>(t.fadeLevel))) eof = false;
 	}
 	m_pos += samples;
+	}
 	const float volume = static_cast<float>(m_preview ? config["audio/preview_volume"].ui() : config["audio/music_volume"].ui()) / 100.0f;
 	for (size_t i = 0, iend = mixbuf.size(); i != iend; ++i) {
 		if (i % 2 == 0) {

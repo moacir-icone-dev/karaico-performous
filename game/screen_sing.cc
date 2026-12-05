@@ -1,3 +1,5 @@
+#include "karaico.hh"
+#include <cstdio>
 #include "screen_sing.hh"
 
 #include "backgrounds.hh"
@@ -293,6 +295,7 @@ void ScreenSing::instrumentLayout(double time) {
 
 void ScreenSing::activateNextScreen()
 {
+	karaico::marca("KARAICO_FIM_DA_MUSICA");
 	m_database.addSong(m_song);
 	if (m_database.scores.empty() || !m_database.reachedHiscore(m_song)) {
 		// if no highscore reached..
@@ -436,6 +439,17 @@ void ScreenSing::manageEvent(SDL_Event event) {
 			++config["audio/suppress_center_channel"];
 			dispInFlash(getGame(), config["audio/suppress_center_channel"]);
 		}
+		// Karaicó: Ctrl+F5/F6 velocidade -/+ 5%, Ctrl+F7/F8 tom -/+ 1 semitom, Ctrl+F9 volta ao normal
+		if (key == SDL_SCANCODE_F5 || key == SDL_SCANCODE_F6 || key == SDL_SCANCODE_F7 || key == SDL_SCANCODE_F8 || key == SDL_SCANCODE_F9) {
+			auto& v = karaico::velocidade();
+			auto& tm = karaico::tom();
+			if (key == SDL_SCANCODE_F5) v = std::max(0.5, std::round((v.load() - 0.05) * 100.0) / 100.0);
+			if (key == SDL_SCANCODE_F6) v = std::min(1.5, std::round((v.load() + 0.05) * 100.0) / 100.0);
+			if (key == SDL_SCANCODE_F7) tm = std::max(-12, tm.load() - 1);
+			if (key == SDL_SCANCODE_F8) tm = std::min(12, tm.load() + 1);
+			if (key == SDL_SCANCODE_F9) { v = 1.0; tm = 0; }
+			getGame().flashMessage("Karaicó: velocidade " + std::to_string(static_cast<int>(std::lround(v.load() * 100))) + "%, tom " + (tm.load() > 0 ? "+" : "") + std::to_string(tm.load()));
+		}
 		if (key == SDL_SCANCODE_S) m_audio.toggleSynth(m_song->getVocalTrack(m_selectedTrack).notes);
 		if (key == SDL_SCANCODE_V) {
 			config["audio/mute_vocals_track"].b() = !config["audio/mute_vocals_track"].b();
@@ -568,6 +582,11 @@ void ScreenSing::draw() {
 	// Get the time in the song
 	double length = m_audio.getLength();
 	double time = m_audio.getPosition();
+	{	// Karaicó: avisa no console quando a música passa do tempo 0 (testes automáticos)
+		static double karaicoAntes = -1e9;
+		if (karaicoAntes < 0.0 && time >= 0.0 && std::getenv("KARAICO_AVISO")) { std::fprintf(stderr, "KARAICO_INICIO %.3f\n", time); karaico::marca("KARAICO_INICIO"); }
+		if (time == time) karaicoAntes = time;
+	}
 	time -= config["audio/video_delay"].f();
 	double songPercent = clamp(time / length);
 
@@ -657,6 +676,14 @@ void ScreenSing::draw() {
 			}
 		}
 
+		// Karaicó: mostra velocidade e tom quando não estão no normal
+		{
+			const double vel = karaico::velocidade().load();
+			const int tom = karaico::tom().load();
+			if (vel != 1.0 || tom != 0) {
+				statustxt += fmt::format("   Velocidade {}%   Tom {}{}", static_cast<int>(std::lround(vel * 100)), tom > 0 ? "+" : "", tom);
+			}
+		}
 		theme->timer.draw(window, statustxt);
 	}
 
@@ -685,6 +712,14 @@ void ScreenSing::draw() {
 			// Time to create the score window
 			m_quitTimer.setValue(config["game/results_timeout"].ui());
 			if (m_engine) m_engine->kill(); // kill the engine thread (to avoid consuming memory)
+			// Karaicó (testes): pontos antes da ScoreWindow, que tira da lista quem fez menos de 500
+			for (auto const& p: m_database.cur) {
+				char linha[160];
+				std::snprintf(linha, sizeof linha, "KARAICO_PONTOS %u (velocidade %.2f, tom %d)", p.getScore(), karaico::velocidade().load(), karaico::tom().load());
+				std::fprintf(stderr, "%s\n", linha);
+				karaico::marca(linha);
+			}
+			if (m_database.cur.empty()) karaico::marca("KARAICO_PONTOS nenhum cantor");
 			m_score_window = std::make_unique<ScoreWindow>(getGame(), m_instruments, m_database);
 		}
 	}

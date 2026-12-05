@@ -6,6 +6,7 @@
 #include "database.hh"
 #include "configuration.hh"
 #include "log.hh"
+#include "karaico.hh"
 #include <iostream>
 #include <list>
 
@@ -32,7 +33,8 @@ Engine::Engine(Audio& audio, VocalTrackPtrs vocals, Database& database):
 void Engine::operator()() try {
 	while (!m_quit) {
 		for (Player& player: m_database.cur) player.prepare();
-		double t = m_audio.getPosition() - config["audio/round-trip"].f();
+		// Karaicó: round-trip é tempo real; em tempo de música vale round-trip x velocidade
+		double t = m_audio.getPosition() - config["audio/round-trip"].f() * karaico::velocidade().load();
 		double timeLeft = m_time - t;
 		if (timeLeft != timeLeft || timeLeft > 1.0) timeLeft = 1.0;  // FIXME: Workaround for NaN values and other weirdness (should fix the weirdness instead)
 		if (timeLeft > 0.0) { std::this_thread::sleep_for(std::min(TIMESTEP, timeLeft) * 1s); continue; }

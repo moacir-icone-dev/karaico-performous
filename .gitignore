@@ -17,3 +17,6 @@ CMakeFiles
 out/*
 profiler*.txt
 infolog*.txt
+# Karaicó
+build-karaico/
+prefix/

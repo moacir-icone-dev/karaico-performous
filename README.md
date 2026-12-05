@@ -1,3 +1,17 @@
+# Karaicó
+
+**Karaicó** is a fork of Performous that lets you change the **speed** (without changing the key)
+and the **key** (without changing the speed) **while the song is playing**. The lyrics, notes,
+video and the singing score follow the change. Audio is processed in real time with the
+[Rubber Band Library](https://breakfastquay.com/rubberband/).
+
+Documentação em português: [karaico/LEIA-ME.md](karaico/LEIA-ME.md) · Créditos e licença:
+[karaico/CREDITOS.md](karaico/CREDITOS.md). Karaicó is licensed under the GNU GPL v3 or later,
+like Performous. It is **not** the official Performous and is not maintained by the Performous
+authors; all credit for the game goes to them. The original Performous README follows.
+
+---
+
 ![alt text](https://performous.org/imgs/title.png "Performous")
 
 # Performous

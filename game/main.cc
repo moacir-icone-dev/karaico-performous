@@ -20,6 +20,9 @@
 #include "screen_intro.hh"
 #include "screen_songs.hh"
 #include "screen_sing.hh"
+#include "karaico.hh"
+#include <fstream>
+#include <sstream>
 #include "screen_practice.hh"
 #include "screen_audiodevices.hh"
 #include "screen_paths.hh"
@@ -33,6 +36,7 @@
 #include <spdlog/spdlog.h>
 
 #include <cstdlib>
+#include <cstdio>
 #include <cstdint>
 #include <csignal>
 #include <exception>
@@ -153,6 +157,76 @@ void mainLoop(std::string const& songlist) {
 		if (songs.doneLoading == true && songs.displayedAlert == false) {
 			gm.dialog(fmt::format(_("Done Loading!\n Loaded {0} songs."), songs.loadedSongs()));
 			songs.displayedAlert = true;
+		}
+		// Karaicó: KARAICO_CONTROLE=<arquivo> com "velocidade tom" (ex.: "0.85 -2"), lido 4x por segundo,
+		// para um controle remoto mudar na hora (sem teclado); 2ª linha opcional com comandos (veja abaixo)
+		if (char const* arqControle = std::getenv("KARAICO_CONTROLE")) {
+			static auto ultimaLeitura = Clock::now();
+			static std::string ultimoTexto;
+			static bool primeiraLeitura = true;  // comando que já estava no arquivo ao abrir é velho: não executa
+			if (Clock::now() - ultimaLeitura > 250ms) {
+				ultimaLeitura = Clock::now();
+				std::ifstream f(arqControle);
+				std::string texto((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+				if (!texto.empty() && texto != ultimoTexto) {
+					ultimoTexto = texto;
+					std::istringstream ss(texto);
+					// 2ª linha opcional: "comando <número> <pausa|continua|voltar|avancar|inicio>";
+					// executa uma vez cada número novo (o mesmo que Ctrl+←, Ctrl+→ e Ctrl+Home; pausa/continua direto no áudio)
+					{
+						static long ultimoComando = -1;
+						std::string linha, palavra, nome;
+						long numero = -1;
+						std::istringstream todas(texto);
+						while (std::getline(todas, linha)) {
+							std::istringstream ls(linha);
+							if (ls >> palavra >> numero >> nome && palavra == "comando" && numero != ultimoComando) {
+								ultimoComando = numero;
+								if (primeiraLeitura) continue;
+								auto& audio = gm.getAudio();
+								auto tecla = [](SDL_Scancode sc) {
+									for (Uint32 tipo: { Uint32(SDL_KEYDOWN), Uint32(SDL_KEYUP) }) {
+										SDL_Event e{};
+										e.type = tipo;
+										e.key.state = tipo == SDL_KEYDOWN ? SDL_PRESSED : SDL_RELEASED;
+										e.key.keysym.scancode = sc;
+										e.key.keysym.sym = SDL_GetKeyFromScancode(sc);
+										e.key.keysym.mod = static_cast<Uint16>(Platform::shortcutModifier());  // Ctrl+←/→/Home na tela de cantar
+										SDL_PushEvent(&e);
+									}
+								};
+								if (nome == "pausa") audio.pause(true);
+								else if (nome == "continua") audio.pause(false);
+								else if (nome == "voltar") tecla(SDL_SCANCODE_LEFT);
+								else if (nome == "avancar") tecla(SDL_SCANCODE_RIGHT);
+								else if (nome == "inicio") tecla(SDL_SCANCODE_HOME);
+								else if (nome == "foto") g_take_screenshot = true;  // salva Performous_N.png na pasta pessoal
+								else continue;
+								karaico::marca(("KARAICO_COMANDO " + nome).c_str());
+							}
+						}
+					}
+					double v = 1.0; int t = 0;
+					if (ss >> v >> t && v >= 0.5 && v <= 1.5 && t >= -12 && t <= 12 && (v != karaico::velocidade().load() || t != karaico::tom().load())) {
+						karaico::velocidade() = v; karaico::tom() = t;
+						gm.flashMessage("Karaicó: velocidade " + std::to_string(static_cast<int>(std::lround(v * 100))) + "%, tom " + (t > 0 ? "+" : "") + std::to_string(t));
+						char l[120]; std::snprintf(l, sizeof l, "KARAICO_MUDOU velocidade %.2f tom %d", v, t); karaico::marca(l);
+					}
+				}
+				primeiraLeitura = false;
+			}
+		}
+		// Karaicó: KARAICO_AUTOCANTAR=<parte do nome> abre direto a música para cantar
+		if (static bool karaicoFeito = false; !karaicoFeito && songs.doneLoading && std::getenv("KARAICO_AUTOCANTAR")) {
+			karaicoFeito = true;
+			songs.setFilter(std::getenv("KARAICO_AUTOCANTAR"));
+			songs.update();
+			std::fprintf(stderr, "KARAICO_AUTO filtro=%s musicas=%zu\n", std::getenv("KARAICO_AUTOCANTAR"), songs.size());
+			if (!songs.empty()) {
+				auto& ss = dynamic_cast<ScreenSing&>(*gm.getScreen("Sing"));
+				ss.setSong(songs[0]);
+				gm.activateScreen("Sing");
+			}
 		}
 		if (g_take_screenshot) {
 			try {

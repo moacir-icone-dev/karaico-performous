@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7a18"/><stop offset="1" stop-color="#c2185b"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#fundo)"/>
+  <!-- microfone -->
+  <rect x="98" y="40" width="60" height="104" rx="30" fill="#fff"/>
+  <path d="M78 116 a50 50 0 0 0 100 0" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+  <line x1="128" y1="166" x2="128" y2="198" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+  <line x1="98" y1="204" x2="158" y2="204" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+  <!-- tom (setas para cima e para baixo) -->
+  <path d="M200 58 l18 22 h-36 z M200 132 l18 -22 h-36 z" fill="#fff" opacity="0.9"/>
+  <!-- velocidade (ondas) -->
+  <path d="M36 86 q12 -14 24 0 q12 14 24 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.9" transform="translate(-6 30)"/>
+</svg>

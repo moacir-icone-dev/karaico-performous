@@ -9,7 +9,9 @@ find_package(BLAS REQUIRED)
 
 # also Accelerate.framework for mac
 
-if (NOT APPLE AND NOT BLAS_LIBRARIES MATCHES "openblas")
+if (SELF_BUILT_AUBIO STREQUAL "NEVER")
+	# Karaicó: aubio do sistema, a checagem do OpenBLAS só importa para o aubio compilado aqui
+elseif (NOT APPLE AND NOT BLAS_LIBRARIES MATCHES "openblas")
 	message(FATAL_ERROR "BLAS vendor is not OpenBLAS. Found: ${BLAS_LIBRARIES}")
 elseif (APPLE AND NOT BLAS_LIBRARIES MATCHES "Accelerate.framework")
 	message(FATAL_ERROR "BLAS vendor is not Accelerate.framework. Found: ${BLAS_LIBRARIES}")

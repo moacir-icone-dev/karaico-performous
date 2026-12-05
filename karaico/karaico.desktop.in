@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Karaicó
+GenericName=Karaokê
+Comment=Karaokê com velocidade e tom ajustáveis na hora (derivado do Performous)
+Exec=@BIN@ %U
+Icon=@ICONE@
+Terminal=false
+Categories=Game;AudioVideo;Audio;
+Keywords=karaoke;karaokê;cantar;performous;
+StartupWMClass=karaico
