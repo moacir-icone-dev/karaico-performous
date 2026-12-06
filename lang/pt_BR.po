@@ -1236,7 +1236,7 @@ msgstr ""
 "maior do que a latência da saída da placa de som, valores positivos no caso "
 "oposto e zero se eles forem iguais. Isso pode ser definido de forma que as "
 "notas passem o cursor ao mesmo tempo que o áudio é ouvido. Use Ctrl+F1/F2 "
-"para ajustar isso enquanto durante a apresentação."
+"para ajustar isso enquanto canta."
 
 #. Audio round-trip latency
 #. Affects singing only. The time it takes for Performous playback to reach your speakers, fly to the microphone and all the way back until Performous captures and analyzes it. While performing, press Ctrl+S for synth mode and adjust with 'Ctrl + -' or 'Ctrl + ='.
@@ -1267,7 +1267,7 @@ msgid ""
 msgstr ""
 "Afeta somente o canto. O tempo que leva para a reprodução do Performous "
 "chegar ao seus alto-falantes, ir até o microfone e todo o caminho de volta "
-"até que Performous capture e analise-o. Durante a apresentação, pressione "
+"até que Performous capture e analise-o. Durante a música, pressione "
 "Ctrl+S para o modo sintetizador e ajuste com Ctrl+F3/F4."
 
 #. Audio/controller latency
@@ -1300,7 +1300,7 @@ msgstr ""
 "Afeta instrumentos e dança somente. O total de latência do USB (guitarra ou "
 "tapete de dança) combinado com a latência da saída. Ajuste de forma que você "
 "possa acertar melhor as notas enquanto joga só ouvindo (não olhando para a "
-"tela). Use Ctrl+F5/F6 para ajustar durante a apresentação."
+"tela). Use Ctrl+F5/F6 para ajustar durante a música."
 
 #. Audio devices
 #. List of audio devices to try.
@@ -1358,7 +1358,7 @@ msgid ""
 "The ingame music volume. Values above 90 are not recommended as distortion "
 "may occur."
 msgstr ""
-"O volume da música durante a apresentação. Valores acima de 90 não são "
+"O volume da música enquanto se canta. Valores acima de 90 não são "
 "recomendados pois pode ocorrer distorção."
 
 #. Failure volume
@@ -1380,7 +1380,7 @@ msgid ""
 "The ingame fail sound volume. Values above 90 are not recommended as "
 "distortion may occur. 11 is louder than 10, but these go to 100. 89 louder!"
 msgstr ""
-"O volume do som de falhas  durente a apresentação. Valores acima de 90 não "
+"O volume do som de falhas durante a música. Valores acima de 90 não "
 "são recomendados pois pode ocorrer distorção. 11 é mais alto do que 10, mas "
 "pode chegar até 100. 89 é bem alto!"
 
@@ -1647,7 +1647,7 @@ msgstr "Pronto!"
 #: ../game/dancegraph.cc:108 ../game/guitargraph.cc:206
 #: ../game/screen_intro.cc:176
 msgid "Start performing!"
-msgstr "Comece a apresentação!"
+msgstr "Começar a cantar!"
 
 #: ../game/dancegraph.cc:119 ../game/guitargraph.cc:195
 msgid "Select track"
@@ -1799,7 +1799,7 @@ msgstr "Resumir"
 
 #: ../game/instrumentgraph.cc:58 ../game/screen_sing.cc:151
 msgid "Back to performing!"
-msgstr "Volte à apresentação!"
+msgstr "Voltar a cantar!"
 
 # Rejoin is described as change song.
 #: ../game/instrumentgraph.cc:59
@@ -2133,7 +2133,7 @@ msgstr "Ctrl + S para salvar, Ctrl + R para redefinir para o padrão"
 
 #: ../game/screen_intro.cc:176
 msgid "Perform"
-msgstr "Apresentar"
+msgstr "Cantar"
 
 #: ../game/screen_intro.cc:177
 msgid "Practice"
@@ -2350,14 +2350,12 @@ msgid "Loading complete"
 msgstr "Carregamento concluído"
 
 #: ../game/screen_sing.cc:87
-#, fuzzy
 msgid "Start"
-msgstr "Reiniciar"
+msgstr "Começar"
 
 #: ../game/screen_sing.cc:87
-#, fuzzy
 msgid "Start performing"
-msgstr "Comece a apresentação!"
+msgstr "Começar a cantar"
 
 #: ../game/screen_sing.cc:90
 #, fuzzy
