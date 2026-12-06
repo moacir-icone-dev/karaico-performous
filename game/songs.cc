@@ -571,6 +571,14 @@ void Songs::sort_internal(bool descending) {
 	}
 }
 
+std::shared_ptr<Song> Songs::karaicoPorPasta(std::string const& pasta) const {
+	std::shared_lock<std::shared_mutex> l(m_mutex);
+	for (auto const& s: m_songs) {
+		if (s && (s->path.filename() == pasta || s->path == fs::path(pasta))) return s;
+	}
+	return nullptr;
+}
+
 std::shared_ptr<Song> Songs::currentPtr() const try {
 	return m_filtered.at(static_cast<size_t>(math_cover.getTarget()));
 } catch (std::out_of_range const& e) { return nullptr; }

@@ -54,6 +54,8 @@ class Songs {
 	void setAnimMargins(double left, double right) { math_cover.setMargins(left, right); }
 	/// @return current song
 	std::shared_ptr<Song> currentPtr() const;
+	/// Karaicó: música pela pasta (nome da pasta dentro da pasta de músicas, ou caminho completo); nullptr se não achar
+	std::shared_ptr<Song> karaicoPorPasta(std::string const& pasta) const;
 	/// @return current song
 	Song& current();
 	/// @return current Song

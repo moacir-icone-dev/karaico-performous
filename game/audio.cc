@@ -13,6 +13,8 @@
 #include "aubio/aubio.h"
 #include "karaico.hh"
 #include <rubberband/RubberBandStretcher.h>
+#include <chrono>
+#include <thread>
 
 #include <cmath>
 #include <future>
@@ -554,6 +556,14 @@ Device::Device(int in, int out, double rate, PaDeviceIndex dev):
 
 void Device::start() {
 	PaError err = Pa_StartStream(stream);
+	// Karaicó: a mesa USB (som pelo PipeWire/pulse) às vezes demora mais de 1 s para acordar e o PortAudio
+	// desiste ("Wait timed out"): o som ficava parado a sessão inteira. Tenta de novo algumas vezes.
+	for (int tentativa = 1; err == paTimedOut && tentativa <= 5; ++tentativa) {
+		SpdLogger::warn(LogSystem::AUDIO, "Karaicó: Pa_StartStream demorou (Wait timed out); tentando de novo ({}/5)", tentativa);
+		Pa_AbortStream(stream);
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		err = Pa_StartStream(stream);
+	}
 	if (err != paNoError) throw std::runtime_error(std::string("Pa_StartStream: ") + Pa_GetErrorText(err));
 }
 

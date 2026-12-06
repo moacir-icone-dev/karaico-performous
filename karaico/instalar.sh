@@ -48,7 +48,7 @@ if [ -f "\$cache" ]; then
   done
 fi
 # arquivo de controle: 1ª linha "velocidade tom" (ex.: "0.85 -2"); 2ª linha opcional
-# "comando <número> <pausa|continua|voltar|avancar|inicio>"
+# "comando <número> <pausa|continua|voltar|avancar|inicio|foto|menu>" ou "tocar <número> <pasta da música>"
 export KARAICO_CONTROLE="\${KARAICO_CONTROLE:-\${XDG_RUNTIME_DIR:-/tmp}/karaico-controle}"
 export SDL_VIDEODRIVER="\${SDL_VIDEODRIVER:-x11}"
 exec "$PREFIXO/bin/karaico" "\$@"

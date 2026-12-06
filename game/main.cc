@@ -46,6 +46,9 @@
 #include <thread>
 #include <vector>
 
+// Karaicó: hora em que o programa abriu (comando no arquivo de controle mais velho que isso é ignorado)
+static auto const g_karaicoInicio = fs::file_time_type::clock::now();
+
 bool g_take_screenshot = false;
 
 static void checkEvents(Game& gm, Time eventTime) {
@@ -158,6 +161,28 @@ void mainLoop(std::string const& songlist) {
 			gm.dialog(fmt::format(_("Done Loading!\n Loaded {0} songs."), songs.loadedSongs()));
 			songs.displayedAlert = true;
 		}
+		// Karaicó: música pedida pelo controle ("tocar" no arquivo de controle, ou KARAICO_TOCAR=<pasta> ao abrir);
+		// espera a lista de músicas carregar; se já estiver cantando, volta à lista e só começa a nova 1,5 s depois
+		// (trocar Sing -> Songs -> Sing em quadros seguidos deixou o som parado; com a pausa é como fazer pelo teclado)
+		static std::string karaicoTocar = std::getenv("KARAICO_TOCAR") ? std::getenv("KARAICO_TOCAR") : "";
+		static auto karaicoEspera = Clock::now();
+		if (!karaicoTocar.empty() && songs.doneLoading && !gm.isFinished() && Clock::now() >= karaicoEspera) {
+			Screen* atual = gm.getCurrentScreen();
+			if (atual && atual->getName() == "Sing") {
+				gm.activateScreen("Songs");
+				karaicoEspera = Clock::now() + 1500ms;
+			} else if (auto musica = songs.karaicoPorPasta(karaicoTocar)) {
+				karaico::marca(("KARAICO_TOCAR começou " + karaicoTocar).c_str());
+				karaicoTocar.clear();
+				auto& ss = dynamic_cast<ScreenSing&>(*gm.getScreen("Sing"));
+				ss.setSong(musica);
+				gm.activateScreen("Sing");
+			} else {
+				karaico::marca(("KARAICO_TOCAR não achou " + karaicoTocar).c_str());
+				gm.flashMessage("Karaicó: música não encontrada: " + karaicoTocar);
+				karaicoTocar.clear();
+			}
+		}
 		// Karaicó: KARAICO_CONTROLE=<arquivo> com "velocidade tom" (ex.: "0.85 -2"), lido 4x por segundo,
 		// para um controle remoto mudar na hora (sem teclado); 2ª linha opcional com comandos (veja abaixo)
 		if (char const* arqControle = std::getenv("KARAICO_CONTROLE")) {
@@ -166,6 +191,11 @@ void mainLoop(std::string const& songlist) {
 			static bool primeiraLeitura = true;  // comando que já estava no arquivo ao abrir é velho: não executa
 			if (Clock::now() - ultimaLeitura > 250ms) {
 				ultimaLeitura = Clock::now();
+				if (primeiraLeitura) {
+					std::error_code ec;
+					auto mudou = fs::last_write_time(arqControle, ec);
+					if (!ec && mudou >= g_karaicoInicio - std::chrono::seconds(2)) primeiraLeitura = false;
+				}
 				std::ifstream f(arqControle);
 				std::string texto((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
 				if (!texto.empty() && texto != ultimoTexto) {
@@ -180,6 +210,16 @@ void mainLoop(std::string const& songlist) {
 						std::istringstream todas(texto);
 						while (std::getline(todas, linha)) {
 							std::istringstream ls(linha);
+							// "tocar <número> <pasta da música>": vai direto para a música e começa a cantar
+							if (ls >> palavra >> numero && palavra == "tocar" && numero != ultimoComando) {
+								ultimoComando = numero;
+								std::getline(ls >> std::ws, nome);
+								if (primeiraLeitura || nome.empty()) continue;
+								karaicoTocar = nome;
+								karaico::marca(("KARAICO_TOCAR pedido " + nome).c_str());
+								continue;
+							}
+							ls.clear(); ls.str(linha);
 							if (ls >> palavra >> numero >> nome && palavra == "comando" && numero != ultimoComando) {
 								ultimoComando = numero;
 								if (primeiraLeitura) continue;
@@ -201,6 +241,7 @@ void mainLoop(std::string const& songlist) {
 								else if (nome == "avancar") tecla(SDL_SCANCODE_RIGHT);
 								else if (nome == "inicio") tecla(SDL_SCANCODE_HOME);
 								else if (nome == "foto") g_take_screenshot = true;  // salva Karaico_N.png na pasta pessoal
+								else if (nome == "menu") { karaicoTocar.clear(); gm.activateScreen("Songs"); }  // para a música e volta à lista
 								else continue;
 								karaico::marca(("KARAICO_COMANDO " + nome).c_str());
 							}

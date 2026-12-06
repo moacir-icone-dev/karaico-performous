@@ -11,12 +11,17 @@ velocidade) ajustáveis **durante a música**. Letra, notas, vídeo e pontuaçã
   `KARAICO_CONTROLE` (padrão `$XDG_RUNTIME_DIR/karaico-controle`). O Karaicó lê o arquivo
   4 vezes por segundo:
   - 1ª linha: `velocidade tom`, por exemplo `0.85 -2` (85 %, dois semitons abaixo);
-  - 2ª linha (opcional): `comando <número> <pausa|continua|voltar|avancar|inicio|foto>`.
+  - 2ª linha (opcional): `comando <número> <pausa|continua|voltar|avancar|inicio|foto|menu>`.
     Cada número novo executa uma vez (`voltar`/`avancar` = Ctrl+←/Ctrl+→, `inicio` = Ctrl+Home,
     `foto` = captura de tela). O comando que já estava no arquivo quando o Karaicó abriu é ignorado.
   Grave o arquivo de uma vez (escreva num temporário e renomeie).
 - Ao abrir: variáveis `KARAICO_VELOCIDADE` (ex.: `0.8`) e `KARAICO_TOM` (ex.: `-2`).
 - `KARAICO_AUTOCANTAR=<parte do nome>` abre direto a música para cantar.
+- `tocar <número> <pasta da música>` (linha do arquivo de controle, no lugar do `comando`): vai direto para a
+  música (nome da pasta dentro da pasta de músicas, ou caminho completo) e começa a cantar (1 cantor, microfone
+  padrão). Se outra música estiver tocando, ela para e a nova começa. Pasta não encontrada: aviso na tela.
+  Comando `menu`: para a música e volta à lista. `KARAICO_TOCAR=<pasta>` faz o mesmo ao abrir (espera a lista
+  de músicas carregar). Comando gravado depois que o Karaicó abriu vale mesmo na 1ª leitura do arquivo.
 
 ## Como funciona
 - O áudio da música passa pela Rubber Band Library em modo tempo real (tempo e tom separados).
