@@ -25,6 +25,15 @@ velocidade) ajustáveis **durante a música**. Letra, notas, vídeo e pontuaçã
 - Na pontuação, a voz cantada é trazida de volta ao tom original antes de comparar com as notas:
   quem canta no tom novo pontua normalmente.
 
+## Nome na tela
+- Janela, logo da tela inicial, textos (todas as línguas) e nomes de temas mostram **Karaicó**:
+  título da janela `Karaicó`, classe da janela (WM_CLASS / app_id) `karaico`, a mesma do lançador.
+- Os textos traduzidos passam por `karaico::nome` (`game/karaico.hh`), que troca "Performous" por
+  "Karaicó" (endereços como performous.org ficam como estão). Os arquivos de tradução e o nome
+  interno (`PACKAGE`, pastas de dados `performous`) não mudam, para seguir as atualizações do Performous.
+- Logos: `python3 karaico/gerar-logos.py` regrava o `logo.svg` de cada tema.
+- `karaico --version` mostra `Karaicó (baseado no Performous <versão>)`; capturas de tela: `~/Karaico_N.png`.
+
 ## Instalar (Linux)
 Precisa das dependências de compilação do Performous e da `librubberband`. Depois:
 

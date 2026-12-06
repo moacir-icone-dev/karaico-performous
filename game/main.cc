@@ -200,7 +200,7 @@ void mainLoop(std::string const& songlist) {
 								else if (nome == "voltar") tecla(SDL_SCANCODE_LEFT);
 								else if (nome == "avancar") tecla(SDL_SCANCODE_RIGHT);
 								else if (nome == "inicio") tecla(SDL_SCANCODE_HOME);
-								else if (nome == "foto") g_take_screenshot = true;  // salva Performous_N.png na pasta pessoal
+								else if (nome == "foto") g_take_screenshot = true;  // salva Karaico_N.png na pasta pessoal
 								else continue;
 								karaico::marca(("KARAICO_COMANDO " + nome).c_str());
 							}
@@ -464,7 +464,7 @@ int main(int argc, char** argv) {
 		levelEnum = spdlog::level::warn; // The default warn is our notice.
 	}	
 	if (vm.count("version")) {
-		std::cout << PACKAGE " " VERSION << std::endl;
+		std::cout << karaico::NOME << " (baseado no " PACKAGE " " VERSION ")" << std::endl;
 		return EXIT_SUCCESS;
 	}
 	if (vm.count("help") || vm.count("?")) {

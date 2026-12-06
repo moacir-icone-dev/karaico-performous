@@ -167,7 +167,7 @@ std::string const ConfigItem::getValue() const {
 	if (m_type == "uint") {
 		unsigned short val = ui();
 		if (val < m_enums.size())
-			return m_enums[val];
+			return karaico::nome(m_enums[val]);  // Karaicó: tema "performous+ (Colors)" aparece como "karaicó+ (Colors)"
 		return numericFormat<unsigned short>(m_value, m_multiplier, m_step) + _(m_unit);
 	}
 	if (m_type == "float")

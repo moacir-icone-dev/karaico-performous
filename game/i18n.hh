@@ -11,7 +11,10 @@
 #include <memory>
 #include <vector>
 
-#define _(x) boost::locale::translate(x).str()
+#include "karaico.hh"
+
+// Karaicó: todo texto traduzido passa pelo karaico::nome (Performous -> Karaicó na tela)
+#define _(x) karaico::nome(boost::locale::translate(x).str())
 #define translate_noop(x) x
 
 class TranslationEngine {

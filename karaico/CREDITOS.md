@@ -14,4 +14,6 @@ e o tom ajustáveis na hora, com a pontuação acompanhando.
 
 O Karaicó é distribuído sob a **GNU GPL v3 ou posterior**, a mesma do Performous. Quem receber o
 programa tem direito ao código-fonte completo, inclusive das mudanças, neste repositório.
+Os logos com o nome "Karaicó" (`data/themes/*/logo.svg`, gerados por `karaico/gerar-logos.py`)
+usam contornos das fontes Noto Serif, New Rocker e Comfortaa (SIL Open Font License).
 O Karaicó não é o Performous oficial e não é mantido pelos autores do Performous.

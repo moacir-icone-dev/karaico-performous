@@ -3,12 +3,14 @@
 #include "color_trans.hh"
 #include "configuration.hh"
 #include "game.hh"
+#include "karaico.hh"
 #include "log.hh"
 #include "platform.hh"
 #include "view_trans.hh"
 #include "video_driver.hh"
 
 #include <SDL.h>
+#include <cstdlib>
 #include <SDL_hints.h>
 #include <SDL_rect.h>
 #include <SDL_video.h>
@@ -173,7 +175,7 @@ void Window::start() {
 			winOrigin.y = SDL_WINDOWPOS_UNDEFINED;
 		}
 		SpdLogger::notice(LogSystem::OPENGL, "Creating window, dimensions={}x{} on screen coordinates={},{}", width, height, winOrigin.x, winOrigin.y);
-		screen.reset(SDL_CreateWindow(PACKAGE " " VERSION, winOrigin.x, winOrigin.y, width, height, flags));
+		screen.reset(SDL_CreateWindow(karaico::NOME, winOrigin.x, winOrigin.y, width, height, flags));
 		if (!screen) {
 			throw std::runtime_error(std::string("SDL_CreateWindow failed: ") + SDL_GetError());
 		}
@@ -587,7 +589,7 @@ void Window::screenshot() {
 	// Compose filename with first available number
 	fs::path filename;
 	for (unsigned i = 1;; ++i) {
-		filename = PathCache::getHomeDir() / ("Performous_" + std::to_string(i) + ".png");
+		filename = PathCache::getHomeDir() / ("Karaico_" + std::to_string(i) + ".png");
 		if (!fs::exists(filename)) break;
 	}
 	// Save to disk
@@ -596,6 +598,12 @@ void Window::screenshot() {
 }
 
 Window::SDLSystem::SDLSystem() {
+	// Karaicó: classe da janela (X11 WM_CLASS / Wayland app_id) "karaico", a do lançador karaico.desktop,
+	// para o GNOME mostrar o nome e o ícone do Karaicó (quem chamou pode trocar pela variável)
+#ifndef _WIN32
+	setenv("SDL_VIDEO_X11_WMCLASS", "karaico", 0);
+	setenv("SDL_VIDEO_WAYLAND_WMCLASS", "karaico", 0);
+#endif
 	if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_JOYSTICK))
 		throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
 }
